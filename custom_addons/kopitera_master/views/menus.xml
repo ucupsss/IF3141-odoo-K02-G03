@@ -10,7 +10,7 @@
   <menuitem id="menu_group_proposal" name="Pengajuan" parent="root_menu" sequence="20" groups="kopitera_master.group_editor"/>
   <menuitem id="menu_proposals" name="Pengajuan Resep" parent="menu_group_proposal" action="action_recipe" sequence="10"/>
   <menuitem id="menu_change_menu" name="Pengajuan Menu" parent="menu_group_proposal" action="action_change_menu" sequence="20"/>
-  <menuitem id="menu_change_ingredient" name="Pengajuan Bahan" parent="menu_group_proposal" action="action_change_ingredient" sequence="30"/>
+  <menuitem id="menu_change_ingredient" name="Pengajuan Bahan Baku" parent="menu_group_proposal" action="action_change_ingredient" sequence="30"/>
 
   <menuitem id="menu_group_history" name="Riwayat" parent="root_menu" sequence="30" groups="kopitera_master.group_editor"/>
   <menuitem id="menu_history" name="Riwayat Versi Resep" parent="menu_group_history" action="action_history" sequence="10"/>
