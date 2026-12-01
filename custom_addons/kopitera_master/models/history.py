@@ -59,8 +59,8 @@ class KopiteraAuditLog(models.Model):
     reference = fields.Char('Nomor Pengajuan', readonly=True)
     object_name = fields.Char('Nama Data', readonly=True)
     division = fields.Selection(DIVISIONS, 'Divisi', readonly=True)
-    recipe_id = fields.Many2one('kopitera.recipe', 'Pengajuan Resep', readonly=True, ondelete='cascade', index=True)
-    change_id = fields.Many2one('kopitera.master.change', 'Pengajuan Menu/Bahan', readonly=True, ondelete='cascade', index=True)
+    recipe_id = fields.Many2one('kopitera.recipe', 'Pengajuan Resep', readonly=True, ondelete='restrict', index=True)
+    change_id = fields.Many2one('kopitera.master.change', 'Pengajuan Menu/Bahan', readonly=True, ondelete='restrict', index=True)
     before_value = fields.Text('Nilai Sebelum', readonly=True)
     after_value = fields.Text('Nilai Sesudah', readonly=True)
     note = fields.Text('Catatan', readonly=True)
@@ -348,6 +348,12 @@ class RecipeHistory(models.Model):
         self._kp_dispatch('release')
         return result
 
+    def unlink(self):
+        self._check_content_edit()
+        if self.env['kopitera.audit.log'].sudo().search_count([('recipe_id', 'in', self.ids)]):
+            raise UserError(_('Pengajuan resep yang memiliki log audit tidak dapat dihapus.'))
+        return super().unlink()
+
     def action_open_restore(self):
         self.ensure_one()
         if not self.env.user.has_group('kopitera_master.group_manager'):
@@ -422,6 +428,12 @@ class MasterChangeHistory(models.Model):
 
     def _kp_after_text(self):
         return self.proposed_text
+
+    def unlink(self):
+        self._check_edit()
+        if self.env['kopitera.audit.log'].sudo().search_count([('change_id', 'in', self.ids)]):
+            raise UserError(_('Pengajuan menu atau bahan yang memiliki log audit tidak dapat dihapus.'))
+        return super().unlink()
 
     def action_submit(self):
         result = super().action_submit()
