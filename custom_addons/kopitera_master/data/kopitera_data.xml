@@ -14,4 +14,9 @@
     <field name="prefix">MIG/</field>
     <field name="padding">4</field>
   </record>
+
+  <data noupdate="0">
+    <function model="ir.config_parameter" name="set_param" eval="('base.login_cooldown_after', '5')"/>
+    <function model="ir.config_parameter" name="set_param" eval="('base.login_cooldown_duration', '60')"/>
+  </data>
 </odoo>

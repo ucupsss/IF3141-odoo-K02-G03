@@ -56,6 +56,11 @@ try:
     expect('context cannot fabricate release', context_record.state == 'draft' and not context_record.result_menu_id)
     denied('other user cannot change draft', lambda: new.with_user(reviewer).write({'reason': 'Changed'}))
     denied('empty submission rejected', lambda: context_record.action_submit())
+    past_date = proposal(proposed_name='Past Release Date Test', proposed_release_date=fields.Date.today() - timedelta(days=1))
+    denied('past proposed release date rejected on submit', lambda: past_date.action_submit())
+    today_date = proposal(proposed_name='Today Release Date Test', proposed_release_date=fields.Date.today())
+    today_date.action_submit()
+    expect('proposed release date today accepted', today_date.state == 'review')
     original_menu_count = env['kopitera.menu'].search_count([])
     new.action_submit()
     expect('submission does not create live menu', env['kopitera.menu'].search_count([]) == original_menu_count)
@@ -70,7 +75,7 @@ try:
     expect('approval does not create live menu', env['kopitera.menu'].search_count([]) == original_menu_count)
     denied('head cannot release master data', lambda: new.action_release())
     denied('future release rejected', lambda: new.with_user(manager).action_release())
-    new.sudo()._transition({'release_date': fields.Date.today()})
+    new.sudo()._transition({'release_date': fields.Date.today(), 'proposed_release_date': fields.Date.today() - timedelta(days=1)})
     new.with_user(manager).action_release()
     live = new.result_menu_id
     expect('release creates live menu and audit snapshot', live.name == 'Integration Test Menu' and new.after_data['name'] == live.name and new.state == 'released')
@@ -181,6 +186,9 @@ try:
         if actor != staff:
             Change.with_user(actor).get_views([(False, 'form'), (False, 'tree'), (False, 'search')])
     passed.append('forms and lists load for author manager and staff')
+    params = env['ir.config_parameter'].sudo()
+    expect('login cooldown follows QR-2 (5 failures, 60 s)',
+           params.get_param('base.login_cooldown_after') == '5' and params.get_param('base.login_cooldown_duration') == '60')
     print('KOPITERA_MASTER_CHECKS_PASSED=' + str(len(passed)))
     for label in passed:
         print('PASS ' + label)

@@ -187,6 +187,9 @@ class MasterChange(models.Model):
         self.ensure_one()
         if not (self.reason or '').strip():
             raise ValidationError(_('Alasan pengajuan wajib diisi.'))
+        if (self.state in ('draft', 'revision') and self.proposed_release_date
+                and self.proposed_release_date < fields.Date.context_today(self)):
+            raise ValidationError(_('Usulan tanggal rilis tidak boleh sebelum hari ini.'))
         target = self._target()
         if self.operation == 'create':
             if self.menu_id or self.ingredient_id:
