@@ -1,98 +1,100 @@
-# IF3141 Sistem Informasi — Template Odoo
+# Kopitera — Sistem Data Induk Menu dan Resep
 
-Template tugas besar IF3141: Odoo 17 + PostgreSQL 16 lewat Docker. Yang Anda buat adalah **modul (addon)** Odoo. Contoh modul yang benar ada di `custom_addons/starter_cats`.
+Kopitera adalah aplikasi kustom di atas **Odoo 17 Community** dengan **PostgreSQL 16**, dijalankan melalui Docker Compose. Aplikasi mengelola katalog menu, bahan baku, komposisi resep, dan perubahan data secara terpusat. Pengajuan melewati pemeriksaan dan persetujuan sebelum dirilis, sehingga staf cabang menggunakan resep yang telah disahkan.
 
-## Prasyarat
+## Fitur
 
-- Docker (Docker Desktop di Windows/Mac) dan Git
-- Python 3.11 — opsional, hanya untuk lint/IDE (bukan untuk menjalankan Odoo)
+- **Katalog menu dan bahan baku** untuk divisi Bar dan Kitchen; mencatat kategori, alergen, ketersediaan, area penggunaan, serta satuan baku.
+- **Resep per porsi** dengan komposisi bahan dan langkah penyiapan. Sistem memvalidasi divisi bahan, satuan yang sejenis, takaran positif, serta ketelitian takaran (Bar 0,1 g/ml; Kitchen bilangan bulat dalam g/ml).
+- **Alur pengajuan resep:** Draf → Pemeriksaan → Persetujuan → Menunggu tanggal rilis → Berlaku. Pemeriksa harus berbeda dari pengaju; pengajuan juga dapat dikembalikan untuk perbaikan atau ditolak.
+- **Pengajuan perubahan menu dan bahan:** tambah, ubah, atau nonaktifkan melalui pemeriksaan, persetujuan, lalu rilis terjadwal.
+- **Riwayat dan audit:** versi resep lama diarsipkan saat versi baru dirilis. Perubahan menyimpan snapshot sebelum/sesudah; tersedia perbandingan gramasi dan pemulihan versi resep.
+- **Akun dan hak akses** dikelola Manager Area. Notifikasi dalam aplikasi mengingatkan pengguna tentang tahap pengajuan.
+- **Laporan** katalog menu, lembar resep (termasuk versi arsip), dan riwayat pembaruan dalam format PDF, Excel, atau CSV.
+- **Migrasi awal dari Excel (.xlsx)** dengan lembar Menu, Bahan, dan Resep (wajib), serta Akun (opsional). Pratinjau menampilkan baris valid dan kesalahan sebelum impor; hasil dicatat di Log Migrasi.
+- **Integrasi Manufacturing:** resep yang dirilis disinkronkan sebagai Bill of Materials (BoM) Odoo. BoM adalah salinan resep berlaku, bukan fitur pengelolaan stok atau pembelian.
 
-## Quick Start
+## Peran pengguna
 
-```bash
-cp .env.example .env        # Windows: copy .env.example .env
-# ubah POSTGRES_PASSWORD di .env
+| Peran | Akses utama |
+|---|---|
+| Manager Area | Menyetujui/menolak dan merilis pengajuan kedua divisi, memulihkan versi resep, mengelola akun, serta membuat laporan. |
+| Head Bar / Head Kitchen | Mengajukan dan memeriksa data divisinya; melihat riwayat serta membuat laporan. Pengaju tidak dapat memeriksa pengajuannya sendiri. |
+| Staf Bar / Staf Kitchen | Membaca menu dan resep berlaku pada divisinya. |
+| Head Floor | Membaca data berlaku semua divisi, menerima notifikasi rilis, dan membuat laporan. |
+| Manager on Duty | Membaca data berlaku semua divisi. |
+| Pengembang Eksternal | Mengimpor data awal dari Excel dan melihat Log Migrasi. |
+
+Pembatasan peran diterapkan melalui grup, ACL, dan record rule Odoo. Resep dan gramasi yang belum dirilis tidak ditampilkan kepada peran baca-saja.
+
+## Menjalankan aplikasi
+
+### Prasyarat
+
+- Docker Desktop (Windows/macOS) atau Docker Engine dan Docker Compose.
+- Git untuk mengambil repository.
+- Koneksi internet untuk mengunduh image Odoo dan PostgreSQL pada penggunaan pertama.
+
+### Instalasi awal
+
+Jalankan perintah dari folder repository:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Ubah `POSTGRES_PASSWORD` pada `.env`, lalu mulai layanan:
+
+```powershell
 docker compose up -d
 ```
 
-Buka http://localhost:8069. Pada start pertama Odoo membuat database `odoo_app` (nama dari `ODOO_DB_NAME`); tunggu beberapa saat sampai halaman login muncul. Login awal: `admin` / `admin`. **Ganti password admin** setelah login.
+Buka [http://localhost:8069](http://localhost:8069). Port dapat diubah lewat `ODOO_PORT` di `.env` (default `8069`). Pada database baru, masuk dengan akun administrator yang dibuat saat inisialisasi Odoo dan segera ganti kata sandinya.
 
-## Commands
+### Memasang Kopitera
 
-| Keperluan | Perintah |
+Setelah database Odoo tersedia, hentikan layanan web sementara dan pasang modul:
+
+```powershell
+docker compose stop web
+docker compose run --rm web odoo -d odoo_app -i kopitera_master --stop-after-init --without-demo=all
+docker compose up -d
+```
+
+Database default bernama `odoo_app`; jika `ODOO_DB_NAME` pada `.env` diubah, gunakan nama tersebut pada perintah Odoo. Modul membutuhkan `mail` dan `mrp`; Odoo memasang dependensi ini bersama Kopitera.
+
+### Perintah sehari-hari
+
+```powershell
+docker compose logs -f web
+docker compose stop
+docker compose up -d
+```
+
+Setelah mengubah kode modul, upgrade agar perubahan model dan data dimuat:
+
+```powershell
+docker compose stop web
+docker compose run --rm web odoo -d odoo_app -u kopitera_master --stop-after-init --without-demo=all
+docker compose up -d
+```
+
+Gunakan `docker compose down` untuk menghentikan layanan tanpa menghapus data. **Jangan gunakan `docker compose down -v` kecuali memang ingin menghapus database dan filestore.** Untuk backup/restore, lihat skrip di `scripts/`.
+
+## Data dan batasan
+
+Data menu dan bahan bernama “Contoh” pada XML hanya data fiktif untuk demonstrasi, bukan resep operasional. Akun dan kata sandi uji tidak disertakan dalam repository. Data yang akan dibagikan antarinstalasi sebaiknya dikelola melalui XML modul atau fitur migrasi, bukan dengan membagikan dump database.
+
+Modul mengelola data induk resep dan menyinkronkan BoM ke Manufacturing. Modul ini tidak mengelola persediaan, transaksi penjualan, atau pembelian. Cabang dicatat pada profil akun; pembatasan data operasional berfokus pada divisi dan peran.
+
+## Struktur repository
+
+| Lokasi | Isi |
 |---|---|
-| Mulai | `docker compose up -d` |
-| Lihat log | `docker compose logs -f web` |
-| Berhenti (data tetap) | `docker compose down` |
-| Berhenti dan **MENGHAPUS data** | `docker compose down -v` |
-| Setelah mengubah Python | `docker compose restart web` |
-| Install modul | `docker compose run --rm web odoo -d odoo_app -i starter_cats --stop-after-init` |
-| Upgrade modul | `docker compose run --rm web odoo -d odoo_app -u starter_cats --stop-after-init` |
-| Test modul | `docker compose run --rm web odoo -d odoo_test -i starter_cats --test-enable --test-tags /starter_cats --stop-after-init --without-demo=all` |
-| Backup database | `./scripts/export_db.sh` (Windows: `scripts\export_db.cmd`) |
-| Restore database | `./scripts/import_db.sh` (Windows: `scripts\import_db.cmd`) |
+| `custom_addons/kopitera_master/` | Modul utama: model, alur persetujuan, keamanan, tampilan, laporan, dan data referensi. |
+| `custom_addons/starter_cats/` | Addon contoh tutorial Odoo, bukan bagian dari aplikasi Kopitera. |
+| `config/` | Konfigurasi Odoo untuk Docker. |
+| `scripts/` | Pemeriksaan fitur serta skrip pendukung/backup. |
+| `docs/` | Panduan uji coba dan dokumentasi fitur lebih lanjut. |
 
-Catatan:
-
-- Gunakan `docker compose run --rm web odoo ...`, bukan `exec`: hanya `run` melewati entrypoint yang memasang koneksi database dari `.env`.
-- Perubahan file XML dan Python dimuat ulang otomatis (`--dev=reload,xml`); perubahan model (field baru) tetap perlu **Upgrade modul**.
-- Menjalankan test untuk kedua kalinya pada `odoo_test` yang sama: ganti `-i` dengan `-u`.
-- Backup menyimpan dump database dan filestore ke `dump/` (tidak di-commit). Restore **menimpa** database `ODOO_DB_NAME`; jika restore gagal, skrip berhenti dengan kode error dan `web` dibiarkan mati. Dump harus dipulihkan ke nama database yang sama dengan saat di-export, karena filestore Odoo disimpan per nama database.
-
-## Data: XML untuk tim, dump untuk pribadi
-
-- Data awal atau referensi yang dipakai bersama tim (jenis, kategori, konfigurasi) ditulis sebagai **XML** di modul: `data/` (mis. `noupdate="1"`) dan `demo/` untuk data contoh. XML masuk git, bisa di-review, dan hasilnya sama di setiap mesin. Lihat `custom_addons/starter_cats/data/seed_data.xml`.
-- **Dump database** (`scripts/export_db`) hanya untuk backup pribadi atau memindahkan state sementara. Dump tidak di-commit dan tidak bisa di-review.
-
-## Struktur folder
-
-| Path | Isi |
-|---|---|
-| `custom_addons/` | Modul Anda (di-mount ke `/mnt/extras-addons`) |
-| `config/odoo.conf` | Konfigurasi Odoo untuk development |
-| `config/odoo.prod.conf.example` | Contoh konfigurasi deployment (tidak dipakai compose) |
-| `dump/` | Hasil backup (di-ignore git) |
-| `scripts/` | Skrip backup/restore (`.sh` dan `.cmd`) |
-| `docs/` | Daftar bab guide |
-| `DATA.md` | Pemetaan data pribadi untuk sistem Anda |
-| `.env.example` | Contoh variabel lingkungan; salin ke `.env` |
-
-## Modul starter: `starter_cats`
-
-Contoh modul (domain kucing) berisi model dengan chatter, state machine dengan guard, constraint, group + ACL + record rule, view `<tree>`/form/search, data awal (`noupdate`), data demo, dan test. Pasang dengan perintah **Install modul** di atas; bila modul belum muncul di **Apps**, pilih **Update Apps List**.
-
-## IDE dan lint
-
-Salin source Odoo agar editor bisa autocomplete (hanya file yang dibutuhkan, ±70 MB; folder di-ignore git):
-
-```bash
-mkdir .odoo-src
-docker compose run --rm -T --no-deps --entrypoint tar web cf - -C /usr/lib/python3/dist-packages --exclude=static --exclude=i18n --exclude=i18n_extra --exclude='l10n_*' --exclude='*.po' --exclude='*.pot' --exclude=demo --exclude=__pycache__ odoo | tar xf - -C .odoo-src
-```
-
-Karena `.vscode/` di-ignore, tambahkan sendiri di settings editor, mis. VS Code:
-
-```json
-{ "python.analysis.extraPaths": ["./.odoo-src"] }
-```
-
-Lint (opsional, perlu Python 3.11):
-
-```bash
-python3.11 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-pylint --rcfile=.pylintrc custom_addons/starter_cats
-```
-
-## Troubleshooting
-
-- **Port 8069 terpakai**: ubah `ODOO_PORT` di `.env`, lalu `docker compose up -d`.
-- **Docker belum menyala**: jalankan Docker Desktop / daemon dulu.
-- **`variable is missing a value`**: `.env` belum dibuat atau belum diisi.
-- **Skrip `.sh` error `Permission denied` atau `\r`**: jalankan `chmod +x scripts/*.sh`; pastikan file memakai LF (`.gitattributes` sudah mengaturnya, clone ulang bila perlu).
-- **Windows**: gunakan skrip `.cmd` dari Command Prompt, atau jalankan `.sh` di WSL.
-- **Modul tidak muncul di Apps**: aktifkan Developer Mode, lalu **Apps → Update Apps List**.
-
-## Keamanan: development vs deployment
-
-Konfigurasi di repository ini untuk development lokal: kredensial dari `.env`, database tidak membuka port ke host, dan `admin_passwd` (master password database manager) sengaja tidak diset. Untuk deployment, mulai dari `config/odoo.prod.conf.example` (set `admin_passwd`, `list_db = False`, `proxy_mode`, worker, batas memori) dan jangan memakai `--dev`.
+Untuk panduan langkah demi langkah, lihat [COBA-KOPITERA](docs/COBA-KOPITERA.md), [COBA-MENU-DAN-BAHAN](docs/COBA-MENU-DAN-BAHAN.md), dan [COBA-FITUR-LANJUTAN](docs/COBA-FITUR-LANJUTAN.md).
