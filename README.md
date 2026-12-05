@@ -4,14 +4,14 @@ Kopitera adalah aplikasi kustom di atas **Odoo 17 Community** dengan **PostgreSQ
 
 ## Fitur
 
-- **Katalog menu dan bahan baku** untuk divisi Bar dan Kitchen; mencatat kategori, alergen, ketersediaan, area penggunaan, serta satuan baku.
-- **Resep per porsi** dengan komposisi bahan dan langkah penyiapan. Sistem memvalidasi divisi bahan, satuan yang sejenis, takaran positif, serta ketelitian takaran (Bar 0,1 g/ml; Kitchen bilangan bulat dalam g/ml).
-- **Alur pengajuan resep:** Draf → Pemeriksaan → Persetujuan → Menunggu tanggal rilis → Berlaku. Pemeriksa harus berbeda dari pengaju; pengajuan juga dapat dikembalikan untuk perbaikan atau ditolak.
+- **Katalog menu dan bahan baku** untuk divisi Bar dan Kitchen, yaitu mencatat kategori, alergen, ketersediaan, area penggunaan, serta satuan baku.
+- **Resep per porsi** dengan komposisi bahan dan langkah penyiapan. Sistem memvalidasi divisi bahan, satuan yang sejenis, takaran positif, serta ketelitian takaran (Bar 0,1 g/ml, Kitchen bilangan bulat dalam g/ml).
+- **Alur pengajuan resep:** Draf → Pemeriksaan → Persetujuan → Menunggu tanggal rilis → Berlaku. Pemeriksa harus berbeda dari pengaju dan pengajuan juga dapat dikembalikan untuk perbaikan atau ditolak.
 - **Pengajuan perubahan menu dan bahan:** tambah, ubah, atau nonaktifkan melalui pemeriksaan, persetujuan, lalu rilis terjadwal.
-- **Riwayat dan audit:** versi resep lama diarsipkan saat versi baru dirilis. Perubahan menyimpan snapshot sebelum/sesudah; tersedia perbandingan gramasi dan pemulihan versi resep.
+- **Riwayat dan audit:** versi resep lama diarsipkan saat versi baru dirilis. Perubahan menyimpan snapshot sebelum/sesudah dan tersedia perbandingan gramasi dan pemulihan versi resep.
 - **Akun dan hak akses** dikelola Manager Area. Notifikasi dalam aplikasi mengingatkan pengguna tentang tahap pengajuan.
 - **Laporan** katalog menu, lembar resep (termasuk versi arsip), dan riwayat pembaruan dalam format PDF, Excel, atau CSV.
-- **Migrasi awal dari Excel (.xlsx)** dengan lembar Menu, Bahan, dan Resep (wajib), serta Akun (opsional). Pratinjau menampilkan baris valid dan kesalahan sebelum impor; hasil dicatat di Log Migrasi.
+- **Migrasi awal dari Excel (.xlsx)** dengan lembar Menu, Bahan, dan Resep (wajib), serta Akun (opsional). Pratinjau menampilkan baris valid dan kesalahan sebelum impor, serta hasil dicatat di Log Migrasi.
 - **Integrasi Manufacturing:** resep yang dirilis disinkronkan sebagai Bill of Materials (BoM) Odoo. BoM adalah salinan resep berlaku, bukan fitur pengelolaan stok atau pembelian.
 
 ## Peran pengguna
@@ -19,7 +19,7 @@ Kopitera adalah aplikasi kustom di atas **Odoo 17 Community** dengan **PostgreSQ
 | Peran | Akses utama |
 |---|---|
 | Manager Area | Menyetujui/menolak dan merilis pengajuan kedua divisi, memulihkan versi resep, mengelola akun, serta membuat laporan. |
-| Head Bar / Head Kitchen | Mengajukan dan memeriksa data divisinya; melihat riwayat serta membuat laporan. Pengaju tidak dapat memeriksa pengajuannya sendiri. |
+| Head Bar / Head Kitchen | Mengajukan dan memeriksa data divisinya, melihat riwayat serta membuat laporan. Pengaju tidak dapat memeriksa pengajuannya sendiri. |
 | Staf Bar / Staf Kitchen | Membaca menu dan resep berlaku pada divisinya. |
 | Head Floor | Membaca data berlaku semua divisi, menerima notifikasi rilis, dan membuat laporan. |
 | Manager on Duty | Membaca data berlaku semua divisi. |
@@ -61,7 +61,7 @@ docker compose run --rm web odoo -d odoo_app -i kopitera_master --stop-after-ini
 docker compose up -d
 ```
 
-Database default bernama `odoo_app`; jika `ODOO_DB_NAME` pada `.env` diubah, gunakan nama tersebut pada perintah Odoo. Modul membutuhkan `mail` dan `mrp`; Odoo memasang dependensi ini bersama Kopitera.
+Database default bernama `odoo_app`. Namun, jika `ODOO_DB_NAME` pada `.env` diubah, gunakan nama tersebut pada perintah Odoo. Modul membutuhkan `mail` dan `mrp` karena Odoo memasang dependensi ini bersama Kopitera.
 
 ### Perintah sehari-hari
 
@@ -83,9 +83,9 @@ Gunakan `docker compose down` untuk menghentikan layanan tanpa menghapus data. *
 
 ## Data dan batasan
 
-Data menu dan bahan bernama “Contoh” pada XML hanya data fiktif untuk demonstrasi, bukan resep operasional. Akun dan kata sandi uji tidak disertakan dalam repository. Data yang akan dibagikan antarinstalasi sebaiknya dikelola melalui XML modul atau fitur migrasi, bukan dengan membagikan dump database.
+Data menu dan bahan bernama “Contoh” pada XML hanya data fiktif untuk demonstrasi, bukan resep operasional. Akun dan kata sandi uji tidak disertakan dalam repository. Data yang akan dibagikan antarinstalasi sebaiknya dikelola melalui XML modul atau fitur migrasi, bukan dengan membagikan *dump* database.
 
-Modul mengelola data induk resep dan menyinkronkan BoM ke Manufacturing. Modul ini tidak mengelola persediaan, transaksi penjualan, atau pembelian. Cabang dicatat pada profil akun; pembatasan data operasional berfokus pada divisi dan peran.
+Modul mengelola data induk resep dan menyinkronkan BoM ke Manufacturing. Modul ini tidak mengelola persediaan, transaksi penjualan, atau pembelian. Cabang dicatat pada profil akun, serta pembatasan data operasional berfokus pada divisi dan peran.
 
 ## Struktur repository
 
